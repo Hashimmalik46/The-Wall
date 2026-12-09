@@ -75,8 +75,11 @@ export function Hero({ onLeaveNote }: HeroProps) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: 'easeOut' }}
         >
-          <h1 className="font-display text-5xl font-bold tracking-tight text-[#2C2825] sm:text-6xl md:text-7xl">
-            THE WALL.
+          <h1 className="inline-flex items-start justify-center gap-1.5 font-display text-5xl font-bold tracking-tight text-[#2C2825] sm:text-6xl md:text-7xl">
+            <span>THE WALL</span>
+            <span className="-mt-1 inline-block rotate-6 rounded-sm border border-[#E5D26E] bg-[#FFF5B8] px-2 py-0.5 font-hand text-xl font-bold tracking-normal text-[#4A433D] shadow-xs sm:text-2xl">
+              ’23
+            </span>
           </h1>
 
           <p className="mt-4 font-hand text-2xl text-[#3F3934] sm:text-[28px]">
