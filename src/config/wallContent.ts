@@ -67,4 +67,10 @@ export const WALL_CONTENT = {
     authorUrl: 'https://hashimmalik.in',
     creditSuffix: '· One wall. A thousand thoughts.',
   },
+
+  decor: {
+    polaroidLeft: 'good old days',
+    polaroidRight: 'chai breaks',
+    polaroidBottomRight: 'attendance?',
+  },
 } as const;

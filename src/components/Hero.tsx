@@ -70,11 +70,42 @@ export function Hero({ onLeaveNote }: HeroProps) {
 
         {/* Center Hero */}
         <motion.div
-          className="mx-auto max-w-2xl"
+          className="relative mx-auto max-w-2xl"
           initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: 'easeOut' }}
         >
+          {/* Subtle hand-drawn sparkles top-left of title */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 48 48"
+            fill="none"
+            className="pointer-events-none absolute -top-3 left-4 h-7 w-7 -rotate-12 text-[#6E655E]/25 sm:left-14 sm:h-8 sm:w-8"
+          >
+            <path
+              d="M20 8L22.5 17.5L32 20L22.5 22.5L20 32L17.5 22.5L8 20L17.5 17.5L20 8Z"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinejoin="round"
+            />
+            <circle cx="37" cy="12" r="2" fill="currentColor" />
+          </svg>
+
+          {/* Subtle hand-drawn swirl/doodle top-right of title */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 48 48"
+            fill="none"
+            className="pointer-events-none absolute top-1 right-4 h-7 w-7 rotate-12 text-[#6E655E]/22 sm:right-14 sm:h-8 sm:w-8"
+          >
+            <path
+              d="M12 32C16 20 26 14 34 18C40 21 38 30 30 30C24 30 24 22 30 20"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+          </svg>
+
           <h1 className="inline-flex items-start justify-center gap-1.5 font-display text-5xl font-bold tracking-tight text-[#2C2825] sm:text-6xl md:text-7xl">
             <span>{hero.title}</span>
             {hero.batchBadge && (
@@ -92,7 +123,29 @@ export function Hero({ onLeaveNote }: HeroProps) {
             {hero.subtitle}
           </p>
 
-          <div className="mt-7 flex justify-center">
+          <div className="relative mt-7 flex justify-center">
+            {/* Subtle curved arrow pointing to CTA */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 56 40"
+              fill="none"
+              className="pointer-events-none absolute -top-2 left-[calc(50%-124px)] h-8 w-10 text-[#6E655E]/28 sm:left-[calc(50%-138px)] sm:h-9 sm:w-12"
+            >
+              <path
+                d="M6 8C14 24 28 28 46 24"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+              <path
+                d="M40 19L47 24L41 30"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+
             <button
               type="button"
               onClick={onLeaveNote}
@@ -101,6 +154,22 @@ export function Hero({ onLeaveNote }: HeroProps) {
               <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
               <span>{hero.ctaLabel}</span>
             </button>
+
+            {/* Subtle pen/sketch doodle to the right of CTA */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 48 48"
+              fill="none"
+              className="pointer-events-none absolute top-2 right-[calc(50%-118px)] h-7 w-7 rotate-12 text-[#6E655E]/24 sm:right-[calc(50%-132px)] sm:h-8 sm:w-8"
+            >
+              <path
+                d="M12 36L16 24L34 6L42 14L24 32L12 36Z"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+              <path d="M29 11L37 19" stroke="currentColor" strokeWidth="1.8" />
+            </svg>
           </div>
 
           {/* Mobile / Tablet compact pinned notepad buttons */}

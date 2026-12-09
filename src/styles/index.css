@@ -19,6 +19,7 @@
   }
 
   body {
+    position: relative;
     overflow-x: hidden;
     min-height: 100vh;
     background-color: #FAF6EE;
@@ -27,6 +28,11 @@
       radial-gradient(ellipse at 50% 0%, rgba(255, 249, 235, 0.9) 0%, rgba(244, 237, 224, 0.45) 100%);
     background-size: 24px 24px, 100% 100%;
     background-position: 0 0, 0 0;
+  }
+
+  #root {
+    position: relative;
+    z-index: 1;
   }
 }
 

@@ -6,6 +6,7 @@ import { Hero } from '../components/Hero';
 import { NotesWall } from '../components/NotesWall';
 import { ReportModal } from '../components/ReportModal';
 import { Toast } from '../components/Toast';
+import { WallBackgroundDecor } from '../components/WallBackgroundDecor';
 import { useNotes } from '../hooks/useNotes';
 import { useRealtimeNotes } from '../hooks/useRealtimeNotes';
 import type { Note, NoteTag, WallFilter } from '../types/note';
@@ -61,8 +62,9 @@ export function Home() {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <main className="flex-1">
+    <div className="relative flex min-h-screen flex-col">
+      <WallBackgroundDecor />
+      <main className="relative z-10 flex-1">
         <Hero onLeaveNote={() => setIsCreateOpen(true)} />
 
         <FilterBar
@@ -88,7 +90,9 @@ export function Home() {
         />
       </main>
 
-      <Footer />
+      <div className="relative z-10">
+        <Footer />
+      </div>
 
       <CreateNoteModal
         key={isCreateOpen ? 'create-open' : 'create-closed'}
