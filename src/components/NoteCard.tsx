@@ -68,9 +68,12 @@ export const NoteCard = memo(function NoteCard({
       {(note.is_pinned || tagLabel) && (
         <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
           {note.is_pinned && (
-            <span className="inline-flex items-center gap-1 rounded-sm bg-[#2C2825]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#2C2825]">
-              <Pin className="h-2.5 w-2.5" aria-hidden="true" />
-              Pinned
+            <span
+              title="Pinned"
+              aria-label="Pinned"
+              className="inline-flex h-5 w-5 items-center justify-center rounded-sm bg-[#2C2825]/10 text-[#2C2825]"
+            >
+              <Pin className="h-3 w-3" aria-hidden="true" />
             </span>
           )}
           {tagLabel && (
