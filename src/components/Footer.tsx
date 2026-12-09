@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { WALL_CONTENT } from '../config/wallContent';
 
 export function Footer() {
@@ -13,14 +12,6 @@ export function Footer() {
           <span className="font-medium text-[#2C2825]">{footer.authorName}</span>{' '}
           {footer.creditSuffix}
         </p>
-        <div className="mt-4">
-          <Link
-            to="/admin"
-            className="text-[11px] text-[#6E655E]/70 underline-offset-2 hover:text-[#2C2825] hover:underline"
-          >
-            {footer.adminLinkLabel}
-          </Link>
-        </div>
       </div>
     </footer>
   );

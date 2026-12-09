@@ -65,6 +65,5 @@ export const WALL_CONTENT = {
     creditPrefix: 'Put together by',
     authorName: 'Hashim Malik',
     creditSuffix: '· One wall. A thousand thoughts.',
-    adminLinkLabel: 'Moderation',
   },
 } as const;
