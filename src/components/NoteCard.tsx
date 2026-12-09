@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { Flag, Pin } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { getNoteRotation, NOTE_COLORS } from '../lib/colors';
@@ -24,8 +24,11 @@ export const NoteCard = memo(function NoteCard({
       ? 'Anonymous'
       : note.author_name.trim();
 
+  const [expanded, setExpanded] = useState(false);
   const fullDate = new Date(note.created_at).toLocaleString();
   const tagLabel = getNoteTagLabel(note.tag);
+  const isLongNote =
+    note.content.length > 220 || note.content.split('\n').length > 6;
 
   return (
     <motion.article
@@ -78,9 +81,23 @@ export const NoteCard = memo(function NoteCard({
         </div>
       )}
 
-      <p className="font-hand whitespace-pre-wrap break-words text-[19px] leading-[1.45] sm:text-[20px]">
+      <p
+        className={`font-hand whitespace-pre-wrap break-words text-[19px] leading-[1.45] sm:text-[20px] ${
+          isLongNote && !expanded ? 'line-clamp-6' : ''
+        }`}
+      >
         {note.content}
       </p>
+
+      {isLongNote && (
+        <button
+          type="button"
+          onClick={() => setExpanded((prev) => !prev)}
+          className={`mt-1.5 cursor-pointer text-xs font-semibold underline underline-offset-2 hover:opacity-80 ${palette.muted}`}
+        >
+          {expanded ? 'Show less' : 'Read more'}
+        </button>
+      )}
 
       <footer className="mt-5 flex items-end justify-between gap-2 border-t border-black/8 pt-3">
         <div className="min-w-0">
