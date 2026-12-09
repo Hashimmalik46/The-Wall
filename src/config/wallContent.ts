@@ -18,14 +18,13 @@ export const WALL_CONTENT = {
 
   letter: {
     cardTitle: 'A note from Hashim',
-    cardTeaser: '“Hey batchmates, I built this little space so we’d have a place...”',
+    cardTeaser: '“Hey batchmates, I...”',
     cardCta: 'Read letter →',
     modalTitle: 'A note from Hashim',
     greeting: 'Hey batchmates,',
     paragraphs: [
-      'I built this little space so we’d have a place to leave behind all the random thoughts, late-night memories, inside jokes, and things we never got around to saying out loud.',
-      'No sign-ups, no algorithms, just pick a sticky note, choose whether to put your name on it or stay completely anonymous, and pin it to the wall.',
-      'Years from now, I hope coming back and reading this feels like walking past our old Uni days one more time.',
+      'I\'m in the writing process, haha. I\'ll update this soon, make sure to check back.',
+      
     ],
     signOff: '— #im',
   },
