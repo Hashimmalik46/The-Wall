@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Soft shadow -->
+  <rect x="11" y="13" width="44" height="44" rx="4" transform="rotate(-4 33 35)" fill="#2C2825" fill-opacity="0.14"/>
+  <!-- Pastel yellow sticky note -->
+  <rect x="10" y="10" width="44" height="44" rx="4" transform="rotate(-4 32 32)" fill="#FFF5B8" stroke="#E5D26E" stroke-width="2"/>
+  <!-- Handwritten lines -->
+  <path d="M19 28H42M19 36H44M19 44H34" stroke="#4A433D" stroke-width="2.6" stroke-linecap="round" transform="rotate(-4 32 32)"/>
+  <!-- Red pushpin -->
+  <circle cx="32" cy="14" r="5" fill="#E11D48" stroke="#9F1239" stroke-width="1.5"/>
+  <circle cx="30.5" cy="12.5" r="1.5" fill="#FFFFFF" fill-opacity="0.75"/>
+</svg>

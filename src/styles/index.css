@@ -1,0 +1,139 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+  --font-hand: "Patrick Hand", "Comic Sans MS", cursive;
+
+  --color-wall-bg: #FAF6EE;
+  --color-wall-ink: #2C2825;
+  --color-wall-muted: #6E655E;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #FAF6EE;
+    color: #2C2825;
+  }
+
+  body {
+    overflow-x: hidden;
+    min-height: 100vh;
+    background-color: #FAF6EE;
+    background-image:
+      radial-gradient(rgba(44, 40, 37, 0.045) 1px, transparent 1px),
+      radial-gradient(ellipse at 50% 0%, rgba(255, 249, 235, 0.9) 0%, rgba(244, 237, 224, 0.45) 100%);
+    background-size: 24px 24px, 100% 100%;
+    background-position: 0 0, 0 0;
+  }
+}
+
+@layer components {
+  /* Subtle paper texture overlay for sticky notes */
+  .sticky-paper {
+    position: relative;
+    box-shadow:
+      0 2px 5px rgba(44, 40, 37, 0.06),
+      0 8px 18px -4px rgba(44, 40, 37, 0.08);
+  }
+
+  .sticky-paper::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.28;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.14'/%3E%3C/svg%3E");
+    border-radius: inherit;
+  }
+
+  /* Translucent masking tape accent */
+  .note-tape {
+    background: rgba(255, 255, 255, 0.52);
+    box-shadow: 0 1px 2px rgba(44, 40, 37, 0.08);
+    border-left: 1px dashed rgba(44, 40, 37, 0.08);
+    border-right: 1px dashed rgba(44, 40, 37, 0.08);
+  }
+
+  /* Torn-top notepad sheet (shared by Letter & Guidelines) */
+  .torn-notepad {
+    position: relative;
+    background-color: #FFFDF5;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 27px,
+      rgba(59, 130, 246, 0.08) 27px,
+      rgba(59, 130, 246, 0.08) 28px
+    );
+    background-position: 0 18px;
+  }
+
+  .torn-notepad-sm {
+    position: relative;
+    background-color: #FFFDF5;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 21px,
+      rgba(59, 130, 246, 0.07) 21px,
+      rgba(59, 130, 246, 0.07) 22px
+    );
+    background-position: 0 14px;
+  }
+
+  /* Apply mask ONLY to the top torn strip so card text stays razor-sharp */
+  .torn-notepad-sm::after {
+    content: "";
+    position: absolute;
+    top: -8px;
+    left: 0;
+    right: 0;
+    height: 8px;
+    pointer-events: none;
+    background-color: #FFFDF5;
+    -webkit-mask-image:
+      linear-gradient(45deg, #000 50%, transparent 50%),
+      linear-gradient(315deg, #000 50%, transparent 50%);
+    -webkit-mask-size: 13px 8px;
+    -webkit-mask-repeat: repeat-x;
+    mask-image:
+      linear-gradient(45deg, #000 50%, transparent 50%),
+      linear-gradient(315deg, #000 50%, transparent 50%);
+    mask-size: 13px 8px;
+    mask-repeat: repeat-x;
+  }
+
+  .corner-float-left {
+    transform: rotate(-2deg);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .corner-float-left:hover {
+    transform: rotate(0deg) translateY(-4px);
+  }
+
+  .corner-float-right {
+    transform: rotate(2deg);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .corner-float-right:hover {
+    transform: rotate(0deg) translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
