@@ -10,8 +10,51 @@ import {
   type NoteTag,
 } from '../_shared/validation.ts';
 
-const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
-const RATE_LIMIT_MAX_REQUESTS = 8;
+const BURST_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
+const BURST_MAX_REQUESTS = 5;
+const DAILY_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 hours
+const DAILY_MAX_REQUESTS = 15;
+
+async function enforceRateLimit(
+  // deno-lint-ignore no-explicit-any
+  supabase: any,
+  bucketKey: string,
+  windowMs: number,
+  maxRequests: number,
+  now: Date,
+): Promise<boolean> {
+  const { data: existingBucket } = await supabase
+    .from('rate_limit_buckets')
+    .select('bucket_key, request_count, window_start')
+    .eq('bucket_key', bucketKey)
+    .maybeSingle();
+
+  if (existingBucket) {
+    const windowAgeMs = now.getTime() - new Date(existingBucket.window_start).getTime();
+    if (windowAgeMs < windowMs) {
+      if (existingBucket.request_count >= maxRequests) {
+        return false;
+      }
+      await supabase
+        .from('rate_limit_buckets')
+        .update({ request_count: existingBucket.request_count + 1 })
+        .eq('bucket_key', bucketKey);
+      return true;
+    }
+    await supabase
+      .from('rate_limit_buckets')
+      .update({ request_count: 1, window_start: now.toISOString() })
+      .eq('bucket_key', bucketKey);
+    return true;
+  }
+
+  await supabase.from('rate_limit_buckets').insert({
+    bucket_key: bucketKey,
+    request_count: 1,
+    window_start: now.toISOString(),
+  });
+  return true;
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
@@ -156,40 +199,36 @@ Deno.serve(async (req: Request) => {
 
   // 6. Rate limiting (daily-salted hash, never stored on notes)
   const salt = Deno.env.get('RATE_LIMIT_SALT') ?? 'the-wall-default-salt';
-  const bucketKey = await hashForRateLimit(req, 'submit', salt);
   const now = new Date();
 
-  const { data: existingBucket } = await supabase
-    .from('rate_limit_buckets')
-    .select('bucket_key, request_count, window_start')
-    .eq('bucket_key', bucketKey)
-    .maybeSingle();
+  const burstKey = await hashForRateLimit(req, 'submit-burst', salt);
+  const burstAllowed = await enforceRateLimit(
+    supabase,
+    burstKey,
+    BURST_WINDOW_MS,
+    BURST_MAX_REQUESTS,
+    now,
+  );
+  if (!burstAllowed) {
+    return jsonResponse(
+      { error: 'You are posting too quickly. Please wait a few minutes and try again.' },
+      429,
+    );
+  }
 
-  if (existingBucket) {
-    const windowAgeMs = now.getTime() - new Date(existingBucket.window_start).getTime();
-    if (windowAgeMs < RATE_LIMIT_WINDOW_MS) {
-      if (existingBucket.request_count >= RATE_LIMIT_MAX_REQUESTS) {
-        return jsonResponse(
-          { error: 'You are posting too quickly. Please wait a few minutes and try again.' },
-          429,
-        );
-      }
-      await supabase
-        .from('rate_limit_buckets')
-        .update({ request_count: existingBucket.request_count + 1 })
-        .eq('bucket_key', bucketKey);
-    } else {
-      await supabase
-        .from('rate_limit_buckets')
-        .update({ request_count: 1, window_start: now.toISOString() })
-        .eq('bucket_key', bucketKey);
-    }
-  } else {
-    await supabase.from('rate_limit_buckets').insert({
-      bucket_key: bucketKey,
-      request_count: 1,
-      window_start: now.toISOString(),
-    });
+  const dailyKey = await hashForRateLimit(req, 'submit-daily', salt);
+  const dailyAllowed = await enforceRateLimit(
+    supabase,
+    dailyKey,
+    DAILY_WINDOW_MS,
+    DAILY_MAX_REQUESTS,
+    now,
+  );
+  if (!dailyAllowed) {
+    return jsonResponse(
+      { error: 'Daily note limit reached. Please come back tomorrow!' },
+      429,
+    );
   }
 
   // 7. Duplicate submission prevention (same content in last 5 minutes)
