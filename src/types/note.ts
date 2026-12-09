@@ -4,7 +4,7 @@ export type NoteTag = 'memory' | 'confession' | 'shoutout' | 'inside_joke';
 
 export type NoteStatus = 'pending' | 'approved' | 'hidden';
 
-export type WallFilter = 'latest' | 'random';
+export type WallFilter = 'latest' | 'oldest' | 'random';
 
 export type ReportReason =
   | 'spam'

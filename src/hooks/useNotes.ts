@@ -49,22 +49,36 @@ export function useNotes(filter: WallFilter, selectedTag: NoteTag | null) {
         query = query.eq('tag', selectedTag);
       }
 
-      const { data, error: queryError } = await query
-        .order('is_pinned', { ascending: false })
-        .order('created_at', { ascending: false })
-        .range(0, limit - 1);
+      if (filter === 'oldest') {
+        const { data, error: queryError } = await query
+          .order('created_at', { ascending: true })
+          .range(0, limit - 1);
 
-      if (queryError) {
-        throw queryError;
-      }
+        if (queryError) {
+          throw queryError;
+        }
 
-      const rows = (data ?? []) as Note[];
-      if (filter === 'random') {
-        setNotes(shuffleNotes(rows));
-        setHasMore(false);
-      } else {
+        const rows = (data ?? []) as Note[];
         setNotes(rows);
         setHasMore(rows.length === PAGE_SIZE);
+      } else {
+        const { data, error: queryError } = await query
+          .order('is_pinned', { ascending: false })
+          .order('created_at', { ascending: false })
+          .range(0, limit - 1);
+
+        if (queryError) {
+          throw queryError;
+        }
+
+        const rows = (data ?? []) as Note[];
+        if (filter === 'random') {
+          setNotes(shuffleNotes(rows));
+          setHasMore(false);
+        } else {
+          setNotes(rows);
+          setHasMore(rows.length === PAGE_SIZE);
+        }
       }
     } catch (err) {
       setError(
@@ -97,10 +111,14 @@ export function useNotes(filter: WallFilter, selectedTag: NoteTag | null) {
         query = query.eq('tag', selectedTag);
       }
 
-      const { data, error: queryError } = await query
-        .order('is_pinned', { ascending: false })
-        .order('created_at', { ascending: false })
-        .range(from, to);
+      const orderedQuery =
+        filter === 'oldest'
+          ? query.order('created_at', { ascending: true })
+          : query
+              .order('is_pinned', { ascending: false })
+              .order('created_at', { ascending: false });
+
+      const { data, error: queryError } = await orderedQuery.range(from, to);
 
       if (queryError) {
         throw queryError;
@@ -133,6 +151,9 @@ export function useNotes(filter: WallFilter, selectedTag: NoteTag | null) {
           // Update existing note (e.g. if pinned/unpinned in realtime)
           const updated = prev.map((item) => (item.id === note.id ? note : item));
           return filter === 'latest' ? sortPinnedFirst(updated) : updated;
+        }
+        if (filter === 'oldest') {
+          return prev;
         }
         const next = [note, ...prev];
         return filter === 'latest' ? sortPinnedFirst(next) : next;

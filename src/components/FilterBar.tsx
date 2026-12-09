@@ -1,4 +1,4 @@
-import { Clock, Shuffle } from 'lucide-react';
+import { Clock, History, Shuffle } from 'lucide-react';
 import { NOTE_TAGS } from '../lib/validation';
 import type { NoteTag, WallFilter } from '../types/note';
 
@@ -40,6 +40,21 @@ export function FilterBar({
           >
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Latest</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeFilter === 'oldest'}
+            onClick={() => onChangeFilter('oldest')}
+            className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-sm px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#2C2825] ${
+              activeFilter === 'oldest'
+                ? 'bg-[#2C2825] text-[#FAF6EE]'
+                : 'text-[#6E655E] hover:text-[#2C2825]'
+            }`}
+          >
+            <History className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Oldest</span>
           </button>
 
           <button
