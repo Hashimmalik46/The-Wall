@@ -326,11 +326,16 @@ export function CreateNoteModal({
                           #{getNoteTagLabel(tag)?.toLowerCase()}
                         </span>
                       )}
-                      <p className="font-hand whitespace-pre-wrap break-words text-[18px] leading-[1.45]">
+                      <p className="line-clamp-6 font-hand whitespace-pre-wrap break-words text-[18px] leading-[1.45]">
                         {content.trim()
                           ? content
                           : 'What’s on your mind? Write anything…'}
                       </p>
+                      {(content.length > 220 || content.split('\n').length > 6) && (
+                        <span className={`mt-1.5 inline-block text-xs font-semibold underline underline-offset-2 opacity-75 ${palette.muted}`}>
+                          Read more
+                        </span>
+                      )}
                     </div>
                     <div className="mt-5 border-t border-black/8 pt-3">
                       <p className="truncate text-xs font-semibold">— {previewAuthor}</p>
