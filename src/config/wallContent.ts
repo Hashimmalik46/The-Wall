@@ -64,6 +64,7 @@ export const WALL_CONTENT = {
     quote: '“Made with memories, for the people who made them.”',
     creditPrefix: 'Put together by',
     authorName: 'Hashim Malik',
+    authorUrl: 'https://hashimmalik.in',
     creditSuffix: '· One wall. A thousand thoughts.',
   },
 } as const;

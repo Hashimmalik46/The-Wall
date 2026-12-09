@@ -9,7 +9,14 @@ export function Footer() {
         <p className="font-hand text-lg text-[#4A433D]">{footer.quote}</p>
         <p className="mt-1 text-xs text-[#6E655E]">
           {footer.creditPrefix}{' '}
-          <span className="font-medium text-[#2C2825]">{footer.authorName}</span>{' '}
+          <a
+            href={footer.authorUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-[#2C2825] underline decoration-[#2C2825]/30 underline-offset-2 transition-colors hover:decoration-[#2C2825]"
+          >
+            {footer.authorName}
+          </a>{' '}
           {footer.creditSuffix}
         </p>
       </div>
