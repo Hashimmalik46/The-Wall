@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BookOpen, FileText, X } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { WALL_CONTENT } from '../config/wallContent';
 
 export type InfoPaperType = 'letter' | 'guidelines';
 
@@ -11,6 +12,7 @@ interface InfoPaperModalProps {
 
 export function InfoPaperModal({ paper, onClose }: InfoPaperModalProps) {
   const prefersReducedMotion = useReducedMotion();
+  const { letter, guidelines } = WALL_CONTENT;
 
   useEffect(() => {
     if (!paper) return;
@@ -58,7 +60,7 @@ export function InfoPaperModal({ paper, onClose }: InfoPaperModalProps) {
                   id="info-paper-title"
                   className="font-display text-xl font-bold tracking-tight"
                 >
-                  {isLetter ? 'A note from Hashim' : 'Wall Guidelines'}
+                  {isLetter ? letter.modalTitle : guidelines.modalTitle}
                 </h2>
               </div>
 
@@ -74,58 +76,26 @@ export function InfoPaperModal({ paper, onClose }: InfoPaperModalProps) {
 
             {isLetter ? (
               <div className="mt-5 space-y-4 font-hand text-[19px] leading-relaxed text-[#35302C]">
-                <p>Hey batchmates,</p>
-                <p>
-                  I built this little corner so we’d have a place to leave behind all the
-                  random thoughts, late-night memories, inside jokes, and things we never got
-                  around to saying out loud.
-                </p>
-                <p>
-                  No sign-ups, no algorithms—just pick a sticky note, choose whether to put
-                  your name on it or stay completely anonymous, and pin it to the wall.
-                </p>
-                <p>
-                  Years from now, I hope coming back and reading this feels like walking past
-                  our old noticeboard one more time.
-                </p>
+                <p>{letter.greeting}</p>
+                {letter.paragraphs.map((paragraph, idx) => (
+                  <p key={idx}>{paragraph}</p>
+                ))}
                 <p className="pt-2 font-sans text-sm font-semibold text-[#2C2825]">
-                  — Hashim Malik
+                  {letter.signOff}
                 </p>
               </div>
             ) : (
               <div className="mt-5 space-y-4 text-sm leading-relaxed text-[#2C3744]">
-                <p className="text-[#506478]">
-                  A few simple house rules to keep this wall welcoming for everyone:
-                </p>
+                <p className="text-[#506478]">{guidelines.intro}</p>
                 <ul className="space-y-2.5">
-                  <li className="flex gap-2.5">
-                    <span className="font-bold text-[#212A33]">1.</span>
-                    <span>
-                      <strong>Be kind &amp; respectful.</strong> Jokes and teasing are fine,
-                      but no harassment, hate speech, or targeted bullying.
-                    </span>
-                  </li>
-                  <li className="flex gap-2.5">
-                    <span className="font-bold text-[#212A33]">2.</span>
-                    <span>
-                      <strong>Protect privacy.</strong> Never post someone’s phone number,
-                      address, or private personal info.
-                    </span>
-                  </li>
-                  <li className="flex gap-2.5">
-                    <span className="font-bold text-[#212A33]">3.</span>
-                    <span>
-                      <strong>No spam or promos.</strong> Keep the wall for genuine batch
-                      memories, confessions, and shoutouts.
-                    </span>
-                  </li>
-                  <li className="flex gap-2.5">
-                    <span className="font-bold text-[#212A33]">4.</span>
-                    <span>
-                      <strong>See something off?</strong> Tap the small flag icon on any note
-                      to send it to moderation.
-                    </span>
-                  </li>
+                  {guidelines.rules.map((rule, idx) => (
+                    <li key={rule.title} className="flex gap-2.5">
+                      <span className="font-bold text-[#212A33]">{idx + 1}.</span>
+                      <span>
+                        <strong>{rule.title}</strong> {rule.description}
+                      </span>
+                    </li>
+                  ))}
                 </ul>
               </div>
             )}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BookOpen, FileText, Plus } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
+import { WALL_CONTENT } from '../config/wallContent';
 import { InfoPaperModal, type InfoPaperType } from './InfoPaperModal';
 
 interface HeroProps {
@@ -10,6 +11,7 @@ interface HeroProps {
 export function Hero({ onLeaveNote }: HeroProps) {
   const prefersReducedMotion = useReducedMotion();
   const [openPaper, setOpenPaper] = useState<InfoPaperType | null>(null);
+  const { hero, letter, guidelines } = WALL_CONTENT;
 
   return (
     <>
@@ -20,7 +22,6 @@ export function Hero({ onLeaveNote }: HeroProps) {
           onClick={() => setOpenPaper('letter')}
           className="sticky-paper torn-notepad-sm corner-float-left hidden w-48 cursor-pointer rounded-b-[4px] border-x border-b border-[#E2D9C5] px-4 pt-7 pb-3.5 text-left text-[#2C2825] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2C2825] lg:absolute lg:top-10 lg:left-8 lg:block"
         >
-          {/* Pushpin on top-left */}
           <span
             aria-hidden="true"
             className="pointer-events-none absolute top-3.5 left-3.5 h-3 w-3 rounded-full bg-gradient-to-br from-rose-400 to-rose-600 shadow-[0_2px_3px_rgba(44,40,37,0.35)] ring-1 ring-rose-700/30"
@@ -30,13 +31,13 @@ export function Hero({ onLeaveNote }: HeroProps) {
 
           <div className="flex items-center gap-1.5 pl-4 text-[11px] font-semibold text-[#6E655E]">
             <FileText className="h-3 w-3" aria-hidden="true" />
-            <span>A note from Hashim</span>
+            <span>{letter.cardTitle}</span>
           </div>
           <p className="mt-1.5 font-hand text-[16px] leading-snug text-[#3F3934]">
-            “Hey batchmates, I built this little corner so we’d have a place...”
+            {letter.cardTeaser}
           </p>
           <span className="mt-2 block text-[11px] font-semibold text-[#2C2825] underline underline-offset-2">
-            Read letter →
+            {letter.cardCta}
           </span>
         </button>
 
@@ -46,7 +47,6 @@ export function Hero({ onLeaveNote }: HeroProps) {
           onClick={() => setOpenPaper('guidelines')}
           className="sticky-paper torn-notepad-sm corner-float-right hidden w-48 cursor-pointer rounded-b-[4px] border-x border-b border-[#E2D9C5] px-4 pt-7 pb-3.5 text-left text-[#2C2825] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2C2825] lg:absolute lg:top-20 lg:right-8 lg:block"
         >
-          {/* Pushpin on top-left */}
           <span
             aria-hidden="true"
             className="pointer-events-none absolute top-3.5 left-3.5 h-3 w-3 rounded-full bg-gradient-to-br from-rose-400 to-rose-600 shadow-[0_2px_3px_rgba(44,40,37,0.35)] ring-1 ring-rose-700/30"
@@ -56,15 +56,15 @@ export function Hero({ onLeaveNote }: HeroProps) {
 
           <div className="flex items-center gap-1.5 pl-4 text-[11px] font-semibold text-[#6E655E]">
             <BookOpen className="h-3 w-3" aria-hidden="true" />
-            <span>Wall Guidelines</span>
+            <span>{guidelines.cardTitle}</span>
           </div>
           <ul className="mt-1.5 space-y-0.5 font-hand text-[15px] leading-snug text-[#3F3934]">
-            <li>• Be kind &amp; respectful</li>
-            <li>• No private info</li>
-            <li>• Flag anything off</li>
+            {guidelines.cardBullets.map((bullet) => (
+              <li key={bullet}>• {bullet}</li>
+            ))}
           </ul>
           <span className="mt-2 block text-[11px] font-semibold text-[#2C2825] underline underline-offset-2">
-            Read rules →
+            {guidelines.cardCta}
           </span>
         </button>
 
@@ -76,19 +76,20 @@ export function Hero({ onLeaveNote }: HeroProps) {
           transition={{ duration: 0.45, ease: 'easeOut' }}
         >
           <h1 className="inline-flex items-start justify-center gap-1.5 font-display text-5xl font-bold tracking-tight text-[#2C2825] sm:text-6xl md:text-7xl">
-            <span>THE WALL</span>
-            <span className="-mt-1 inline-block rotate-6 rounded-sm border border-[#E5D26E] bg-[#FFF5B8] px-2 py-0.5 font-hand text-xl font-bold tracking-normal text-[#4A433D] shadow-xs sm:text-2xl">
-              ’23
-            </span>
+            <span>{hero.title}</span>
+            {hero.batchBadge && (
+              <span className="-mt-1 inline-block rotate-6 rounded-sm border border-[#E5D26E] bg-[#FFF5B8] px-2 py-0.5 font-hand text-xl font-bold tracking-normal text-[#4A433D] shadow-xs sm:text-2xl">
+                {hero.batchBadge}
+              </span>
+            )}
           </h1>
 
           <p className="mt-4 font-hand text-2xl text-[#3F3934] sm:text-[28px]">
-            “Say anything. Leave something behind.”
+            {hero.tagline}
           </p>
 
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#6E655E] sm:text-base">
-            “A little corner of the internet for your thoughts, confessions, memories and
-            everything in between.”
+            {hero.subtitle}
           </p>
 
           <div className="mt-7 flex justify-center">
@@ -98,7 +99,7 @@ export function Hero({ onLeaveNote }: HeroProps) {
               className="inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-md border border-[#2C2825] bg-[#2C2825] px-6 py-3 text-sm font-semibold text-[#FAF6EE] shadow-sm transition-transform duration-150 hover:-translate-y-0.5 hover:bg-[#3B3632] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2C2825] sm:text-base"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
-              <span>Leave a note</span>
+              <span>{hero.ctaLabel}</span>
             </button>
           </div>
 
@@ -116,10 +117,10 @@ export function Hero({ onLeaveNote }: HeroProps) {
                 <span className="absolute top-0.5 left-0.5 h-0.5 w-0.5 rounded-full bg-white/75" />
               </span>
               <span className="block pl-3.5 text-[11px] font-semibold text-[#2C2825]">
-                A note from Hashim
+                {letter.cardTitle}
               </span>
               <span className="mt-1 block font-hand text-[14px] leading-tight text-[#6E655E]">
-                Read letter →
+                {letter.cardCta}
               </span>
             </button>
 
@@ -135,10 +136,10 @@ export function Hero({ onLeaveNote }: HeroProps) {
                 <span className="absolute top-0.5 left-0.5 h-0.5 w-0.5 rounded-full bg-white/75" />
               </span>
               <span className="block pl-3.5 text-[11px] font-semibold text-[#2C2825]">
-                Wall Guidelines
+                {guidelines.cardTitle}
               </span>
               <span className="mt-1 block font-hand text-[14px] leading-tight text-[#6E655E]">
-                Read rules →
+                {guidelines.cardCta}
               </span>
             </button>
           </div>
