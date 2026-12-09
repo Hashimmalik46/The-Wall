@@ -427,7 +427,7 @@ export function Admin() {
                 No {tab} notes right now.
               </p>
             ) : (
-              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-5 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {notes.map((note) => {
                   const palette = NOTE_COLORS[note.color] ?? NOTE_COLORS.yellow;
                   return (
@@ -462,7 +462,7 @@ export function Admin() {
                             </span>
                           )}
                         </div>
-                        <p className="font-hand whitespace-pre-wrap break-words text-lg">
+                        <p className="max-h-56 overflow-y-auto font-hand whitespace-pre-wrap break-words text-lg">
                           {note.content}
                         </p>
                         <p className="mt-3 text-xs font-semibold">
