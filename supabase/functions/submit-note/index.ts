@@ -260,9 +260,11 @@ Deno.serve(async (req: Request) => {
       is_anonymous: isAnonymous,
       color,
       tag,
+      is_faculty: false,
+      image_url: null,
       status,
     })
-    .select('id, content, author_name, is_anonymous, color, tag, is_pinned, created_at, status')
+    .select('id, content, author_name, is_anonymous, color, tag, is_pinned, is_faculty, image_url, created_at, status')
     .single();
 
   if (insertError || !insertedNote) {

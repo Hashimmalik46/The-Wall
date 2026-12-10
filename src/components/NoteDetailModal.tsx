@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Flag, Pin, Share2, X } from 'lucide-react';
+import { Flag, GraduationCap, Pin, Share2, X } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { NOTE_COLORS } from '../lib/colors';
 import { formatRelativeTime, getNoteTagLabel } from '../lib/validation';
@@ -76,6 +76,12 @@ export function NoteDetailModal({
                     <Pin className="h-3 w-3" aria-hidden="true" />
                   </span>
                 )}
+                {note.is_faculty && (
+                  <span className="inline-flex items-center gap-1 rounded-sm bg-[#2C2825]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#2C2825]">
+                    <GraduationCap className="h-3 w-3" aria-hidden="true" />
+                    Faculty
+                  </span>
+                )}
                 {tagLabel && (
                   <span className="inline-block rounded-sm bg-black/6 px-2 py-0.5 text-[11px] font-medium text-[#4A433D]">
                     #{tagLabel.toLowerCase()}
@@ -93,10 +99,21 @@ export function NoteDetailModal({
               </button>
             </div>
 
-            <div className="max-h-[60vh] overflow-y-auto pr-1">
-              <p className="font-hand whitespace-pre-wrap break-words text-[20px] leading-[1.5] sm:text-[21px]">
-                {note.content}
-              </p>
+            <div className="max-h-[70vh] space-y-4 overflow-y-auto pr-1">
+              {note.is_faculty && note.image_url && (
+                <div className="overflow-hidden rounded-[2px] border border-black/10 bg-white/70">
+                  <img
+                    src={note.image_url}
+                    alt={`Handwritten note by ${displayAuthor}`}
+                    className="max-h-[56vh] w-full object-contain"
+                  />
+                </div>
+              )}
+              {note.content && (
+                <p className="font-hand whitespace-pre-wrap break-words text-[20px] leading-[1.5] sm:text-[21px]">
+                  {note.content}
+                </p>
+              )}
             </div>
 
             <footer className="mt-5 flex flex-wrap items-end justify-between gap-3 border-t border-black/10 pt-3.5">

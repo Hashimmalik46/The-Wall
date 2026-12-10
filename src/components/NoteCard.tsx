@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Flag, Pin, Share2 } from 'lucide-react';
+import { Flag, GraduationCap, Pin, Share2 } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { getNoteRotation, NOTE_COLORS } from '../lib/colors';
 import { formatRelativeTime, getNoteTagLabel } from '../lib/validation';
@@ -68,7 +68,7 @@ export const NoteCard = memo(function NoteCard({
         className="note-tape pointer-events-none absolute -top-2 left-1/2 h-4 w-14 -translate-x-1/2 -rotate-1 rounded-[1px]"
       />
 
-      {(note.is_pinned || tagLabel) && (
+      {(note.is_pinned || note.is_faculty || tagLabel) && (
         <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
           {note.is_pinned && (
             <span
@@ -79,6 +79,12 @@ export const NoteCard = memo(function NoteCard({
               <Pin className="h-3 w-3" aria-hidden="true" />
             </span>
           )}
+          {note.is_faculty && (
+            <span className="inline-flex items-center gap-1 rounded-sm bg-[#2C2825]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#2C2825]">
+              <GraduationCap className="h-3 w-3" aria-hidden="true" />
+              Faculty
+            </span>
+          )}
           {tagLabel && (
             <span className="inline-block rounded-sm bg-black/6 px-2 py-0.5 text-[11px] font-medium text-[#4A433D]">
               #{tagLabel.toLowerCase()}
@@ -87,13 +93,33 @@ export const NoteCard = memo(function NoteCard({
         </div>
       )}
 
-      <p
-        className={`font-hand whitespace-pre-wrap break-words text-[19px] leading-[1.45] sm:text-[20px] ${
-          isLongNote ? 'line-clamp-6' : ''
-        }`}
-      >
-        {note.content}
-      </p>
+      {note.is_faculty && note.image_url && (
+        <button
+          type="button"
+          onClick={() => onReadMore(note)}
+          className="mb-3 block w-full cursor-pointer overflow-hidden rounded-[2px] border border-black/10 bg-white/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2C2825]"
+        >
+          <img
+            src={note.image_url}
+            alt={`Handwritten note by ${displayAuthor}`}
+            loading="lazy"
+            className="max-h-64 w-full object-cover transition-transform duration-200 hover:scale-[1.02]"
+          />
+          <span className={`block py-1 text-center text-[11px] font-medium ${palette.muted}`}>
+            Tap to view full note
+          </span>
+        </button>
+      )}
+
+      {note.content && (
+        <p
+          className={`font-hand whitespace-pre-wrap break-words text-[19px] leading-[1.45] sm:text-[20px] ${
+            isLongNote ? 'line-clamp-6' : ''
+          }`}
+        >
+          {note.content}
+        </p>
+      )}
 
       {isLongNote && (
         <button

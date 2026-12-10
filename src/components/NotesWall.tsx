@@ -1,9 +1,10 @@
-import { AlertCircle, RefreshCw, StickyNote, Wrench } from 'lucide-react';
+import { AlertCircle, GraduationCap, RefreshCw, StickyNote, Wrench } from 'lucide-react';
 import { isSupabaseConfigured } from '../lib/supabase';
-import type { Note } from '../types/note';
+import type { Note, WallSection } from '../types/note';
 import { NoteCard } from './NoteCard';
 
 interface NotesWallProps {
+  section: WallSection;
   notes: Note[];
   loading: boolean;
   loadingMore: boolean;
@@ -28,6 +29,7 @@ const SKELETON_COLORS = [
 ];
 
 export function NotesWall({
+  section,
   notes,
   loading,
   loadingMore,
@@ -119,20 +121,34 @@ export function NotesWall({
         className="mx-auto max-w-md px-4 py-14 text-center sm:px-6"
       >
         <div className="sticky-paper mx-auto -rotate-1 rounded-[4px] border border-[#EFE08B] bg-[#FFF5B8] px-7 py-9 text-[#2D2922]">
-          <StickyNote className="mx-auto h-8 w-8 text-[#6A604B]" aria-hidden="true" />
-          <h2 className="mt-3 font-hand text-2xl font-bold">
-            The wall is waiting for its first note.
-          </h2>
-          <p className="mt-2 text-sm text-[#6A604B]">
-            Be the first from the batch to pin a memory, confession, or inside joke.
-          </p>
-          <button
-            type="button"
-            onClick={onLeaveNote}
-            className="mt-5 inline-flex min-h-[42px] cursor-pointer items-center rounded-md bg-[#2C2825] px-5 py-2 text-sm font-semibold text-[#FAF6EE] hover:bg-[#3B3632]"
-          >
-            + Leave the first note
-          </button>
+          {section === 'faculty' ? (
+            <>
+              <GraduationCap className="mx-auto h-8 w-8 text-[#6A604B]" aria-hidden="true" />
+              <h2 className="mt-3 font-hand text-2xl font-bold">
+                Notes from the faculty are coming soon.
+              </h2>
+              <p className="mt-2 text-sm text-[#6A604B]">
+                Check back soon to read handwritten messages from our professors.
+              </p>
+            </>
+          ) : (
+            <>
+              <StickyNote className="mx-auto h-8 w-8 text-[#6A604B]" aria-hidden="true" />
+              <h2 className="mt-3 font-hand text-2xl font-bold">
+                The wall is waiting for its first note.
+              </h2>
+              <p className="mt-2 text-sm text-[#6A604B]">
+                Be the first from the batch to pin a memory, confession, or inside joke.
+              </p>
+              <button
+                type="button"
+                onClick={onLeaveNote}
+                className="mt-5 inline-flex min-h-[42px] cursor-pointer items-center rounded-md bg-[#2C2825] px-5 py-2 text-sm font-semibold text-[#FAF6EE] hover:bg-[#3B3632]"
+              >
+                + Leave the first note
+              </button>
+            </>
+          )}
         </div>
       </section>
     );

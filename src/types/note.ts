@@ -6,6 +6,8 @@ export type NoteStatus = 'pending' | 'approved' | 'hidden';
 
 export type WallFilter = 'latest' | 'oldest' | 'random';
 
+export type WallSection = 'batch' | 'faculty';
+
 export type ReportReason =
   | 'spam'
   | 'harassment'
@@ -21,6 +23,8 @@ export interface Note {
   color: NoteColor;
   tag?: NoteTag | null;
   is_pinned?: boolean;
+  is_faculty?: boolean;
+  image_url?: string | null;
   created_at: string;
   status: NoteStatus;
 }

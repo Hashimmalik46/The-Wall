@@ -8,16 +8,19 @@ import {
   Eye,
   EyeOff,
   Flag,
+  GraduationCap,
   Loader2,
   LogOut,
   Pin,
   PinOff,
+  Plus,
   RefreshCw,
   Search,
   Shield,
   Trash2,
   X,
 } from 'lucide-react';
+import { CreateFacultyNoteModal } from '../components/CreateFacultyNoteModal';
 import { NOTE_COLORS } from '../lib/colors';
 import { getFunctionUrl, isSupabaseConfigured, supabase } from '../lib/supabase';
 import { formatRelativeTime, getNoteTagLabel } from '../lib/validation';
@@ -47,6 +50,7 @@ export function Admin() {
   const [unresolvedReportCount, setUnresolvedReportCount] = useState<number>(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [viewingNote, setViewingNote] = useState<Note | null>(null);
+  const [isFacultyModalOpen, setIsFacultyModalOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [loadingList, setLoadingList] = useState(false);
   const [actionId, setActionId] = useState<string | null>(null);
@@ -426,6 +430,15 @@ export function Admin() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={() => setIsFacultyModalOpen(true)}
+                  className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md bg-[#2C2825] px-3 py-1.5 text-xs font-semibold text-[#FAF6EE] hover:bg-[#3B3632]"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Post Faculty Note</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => void handleExportKeepsake()}
                   disabled={exporting}
                   className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-[#2C2825]/18 bg-white px-3 py-1.5 text-xs font-medium text-[#2C2825] hover:bg-[#FAF6EE] disabled:opacity-50"
@@ -601,6 +614,12 @@ export function Admin() {
                               Pinned
                             </span>
                           )}
+                          {note.is_faculty && (
+                            <span className="inline-flex items-center gap-1 rounded-sm bg-[#2C2825]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#2C2825]">
+                              <GraduationCap className="h-2.5 w-2.5" />
+                              Faculty
+                            </span>
+                          )}
                           {getNoteTagLabel(note.tag) && (
                             <span className="inline-block rounded-sm bg-black/6 px-2 py-0.5 text-[10px] font-medium text-[#4A433D]">
                               #{getNoteTagLabel(note.tag)?.toLowerCase()}
@@ -612,9 +631,22 @@ export function Admin() {
                           onClick={() => setViewingNote(note)}
                           className="block w-full cursor-pointer text-left focus:outline-none"
                         >
-                          <p className="line-clamp-4 font-hand whitespace-pre-wrap break-words text-lg leading-snug">
-                            {note.content}
-                          </p>
+                          {note.is_faculty && note.image_url ? (
+                            <div className="flex items-center gap-2.5">
+                              <img
+                                src={note.image_url}
+                                alt={`Faculty note by ${note.author_name ?? 'Faculty'}`}
+                                className="h-16 w-16 shrink-0 rounded-[2px] border border-black/10 object-cover"
+                              />
+                              <p className="line-clamp-3 font-hand whitespace-pre-wrap break-words text-base leading-snug">
+                                {note.content || 'Handwritten note photo (click View)'}
+                              </p>
+                            </div>
+                          ) : (
+                            <p className="line-clamp-4 font-hand whitespace-pre-wrap break-words text-lg leading-snug">
+                              {note.content}
+                            </p>
+                          )}
                         </button>
                       </div>
 
@@ -761,10 +793,19 @@ export function Admin() {
                   </button>
                 </div>
 
-                <div className="max-h-[55vh] overflow-y-auto pr-1">
-                  <p className="font-hand whitespace-pre-wrap break-words text-[20px] leading-[1.5]">
-                    {viewingNote.content}
-                  </p>
+                <div className="max-h-[55vh] space-y-3 overflow-y-auto pr-1">
+                  {viewingNote.is_faculty && viewingNote.image_url && (
+                    <img
+                      src={viewingNote.image_url}
+                      alt={`Faculty note by ${viewingNote.author_name ?? 'Faculty'}`}
+                      className="max-h-[45vh] w-full rounded-[2px] border border-black/10 bg-white/70 object-contain"
+                    />
+                  )}
+                  {viewingNote.content && (
+                    <p className="font-hand whitespace-pre-wrap break-words text-[20px] leading-[1.5]">
+                      {viewingNote.content}
+                    </p>
+                  )}
                 </div>
 
                 <div className="mt-5 border-t border-black/10 pt-3">
@@ -841,6 +882,17 @@ export function Admin() {
             );
           })()}
         </div>
+      )}
+      {session && (
+        <CreateFacultyNoteModal
+          key={isFacultyModalOpen ? 'faculty-open' : 'faculty-closed'}
+          isOpen={isFacultyModalOpen}
+          accessToken={session.access_token}
+          onClose={() => setIsFacultyModalOpen(false)}
+          onCreated={() => {
+            void fetchQueue();
+          }}
+        />
       )}
     </div>
   );

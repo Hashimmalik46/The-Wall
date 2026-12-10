@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import type { Note, NoteTag, WallFilter } from '../types/note';
+import type { Note, NoteTag, WallFilter, WallSection } from '../types/note';
 
 const PAGE_SIZE = 24;
 
@@ -19,7 +19,11 @@ function sortPinnedFirst(items: Note[]): Note[] {
   return [...pinned, ...unpinned];
 }
 
-export function useNotes(filter: WallFilter, selectedTag: NoteTag | null) {
+export function useNotes(
+  section: WallSection,
+  filter: WallFilter,
+  selectedTag: NoteTag | null,
+) {
   const [notes, setNotes] = useState<Note[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
@@ -37,18 +41,22 @@ export function useNotes(filter: WallFilter, selectedTag: NoteTag | null) {
     }
 
     setLoading(true);
+    setTotalCount(0);
     setError(null);
 
     try {
       const limit = filter === 'random' ? 60 : PAGE_SIZE;
+      const isFacultySection = section === 'faculty';
       let query = supabase
         .from('notes')
-        .select('id, content, author_name, is_anonymous, color, tag, is_pinned, created_at, status', {
-          count: 'exact',
-        })
-        .eq('status', 'approved');
+        .select(
+          'id, content, author_name, is_anonymous, color, tag, is_pinned, is_faculty, image_url, created_at, status',
+          { count: 'exact' },
+        )
+        .eq('status', 'approved')
+        .eq('is_faculty', isFacultySection);
 
-      if (selectedTag) {
+      if (!isFacultySection && selectedTag) {
         query = query.eq('tag', selectedTag);
       }
 
@@ -94,7 +102,7 @@ export function useNotes(filter: WallFilter, selectedTag: NoteTag | null) {
     } finally {
       setLoading(false);
     }
-  }, [filter, selectedTag]);
+  }, [section, filter, selectedTag]);
 
   useEffect(() => {
     void fetchInitial();
@@ -107,14 +115,17 @@ export function useNotes(filter: WallFilter, selectedTag: NoteTag | null) {
     try {
       const from = notes.length;
       const to = from + PAGE_SIZE - 1;
+      const isFacultySection = section === 'faculty';
       let query = supabase
         .from('notes')
-        .select('id, content, author_name, is_anonymous, color, tag, is_pinned, created_at, status', {
-          count: 'exact',
-        })
-        .eq('status', 'approved');
+        .select(
+          'id, content, author_name, is_anonymous, color, tag, is_pinned, is_faculty, image_url, created_at, status',
+          { count: 'exact' },
+        )
+        .eq('status', 'approved')
+        .eq('is_faculty', isFacultySection);
 
-      if (selectedTag) {
+      if (!isFacultySection && selectedTag) {
         query = query.eq('tag', selectedTag);
       }
 
@@ -145,12 +156,13 @@ export function useNotes(filter: WallFilter, selectedTag: NoteTag | null) {
     } finally {
       setLoadingMore(false);
     }
-  }, [filter, hasMore, loadingMore, notes.length, selectedTag]);
+  }, [section, filter, hasMore, loadingMore, notes.length, selectedTag]);
 
   const prependNote = useCallback(
     (note: Note) => {
       if (note.status !== 'approved') return;
-      if (selectedTag && note.tag !== selectedTag) return;
+      if (Boolean(note.is_faculty) !== (section === 'faculty')) return;
+      if (section === 'batch' && selectedTag && note.tag !== selectedTag) return;
 
       let isNewNote = false;
       setNotes((prev) => {
@@ -176,7 +188,7 @@ export function useNotes(filter: WallFilter, selectedTag: NoteTag | null) {
         return next;
       });
     },
-    [filter, selectedTag],
+    [section, filter, selectedTag],
   );
 
   const removeNote = useCallback((id: string) => {

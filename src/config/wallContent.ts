@@ -72,4 +72,9 @@ export const WALL_CONTENT = {
     polaroidRight: 'chai breaks',
     polaroidBottomRight: 'attendance?',
   },
+
+  tabs: {
+    batch: 'Batch Wall',
+    faculty: 'From the Faculty',
+  },
 } as const;

@@ -15,13 +15,14 @@ import { WallBackgroundDecor } from '../components/WallBackgroundDecor';
 import { useNotes } from '../hooks/useNotes';
 import { useRealtimeNotes } from '../hooks/useRealtimeNotes';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import type { Note, NoteTag, WallFilter } from '../types/note';
+import type { Note, NoteTag, WallFilter, WallSection } from '../types/note';
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function Home() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [section, setSection] = useState<WallSection>('batch');
   const [filter, setFilter] = useState<WallFilter>('latest');
   const [selectedTag, setSelectedTag] = useState<NoteTag | null>(null);
   const [confettiKey, setConfettiKey] = useState(0);
@@ -44,7 +45,7 @@ export function Home() {
     prependNote,
     removeNote,
     reshuffle,
-  } = useNotes(filter, selectedTag);
+  } = useNotes(section, filter, selectedTag);
 
   useRealtimeNotes({
     onNoteApproved: prependNote,
@@ -66,7 +67,7 @@ export function Home() {
     let cancelled = false;
     void supabase
       .from('notes')
-      .select('id, content, author_name, is_anonymous, color, tag, is_pinned, created_at, status')
+      .select('id, content, author_name, is_anonymous, color, tag, is_pinned, is_faculty, image_url, created_at, status')
       .eq('id', sharedNoteId)
       .eq('status', 'approved')
       .maybeSingle()
@@ -122,15 +123,19 @@ export function Home() {
         <Hero onLeaveNote={() => setIsCreateOpen(true)} />
 
         <FilterBar
+          section={section}
+          onChangeSection={setSection}
           activeFilter={filter}
           onChangeFilter={setFilter}
           selectedTag={selectedTag}
           onChangeTag={setSelectedTag}
           onReshuffle={reshuffle}
           noteCount={totalCount}
+          loading={loading}
         />
 
         <NotesWall
+          section={section}
           notes={notes}
           loading={loading}
           loadingMore={loadingMore}
