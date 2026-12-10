@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo } from 'react';
 import { Flag, Pin } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { getNoteRotation, NOTE_COLORS } from '../lib/colors';
@@ -9,12 +9,14 @@ interface NoteCardProps {
   note: Note;
   isNew?: boolean;
   onReport: (note: Note) => void;
+  onReadMore: (note: Note) => void;
 }
 
 export const NoteCard = memo(function NoteCard({
   note,
   isNew = false,
   onReport,
+  onReadMore,
 }: NoteCardProps) {
   const prefersReducedMotion = useReducedMotion();
   const palette = NOTE_COLORS[note.color] ?? NOTE_COLORS.yellow;
@@ -24,7 +26,6 @@ export const NoteCard = memo(function NoteCard({
       ? 'Anonymous'
       : note.author_name.trim();
 
-  const [expanded, setExpanded] = useState(false);
   const fullDate = new Date(note.created_at).toLocaleString();
   const tagLabel = getNoteTagLabel(note.tag);
   const isLongNote =
@@ -86,7 +87,7 @@ export const NoteCard = memo(function NoteCard({
 
       <p
         className={`font-hand whitespace-pre-wrap break-words text-[19px] leading-[1.45] sm:text-[20px] ${
-          isLongNote && !expanded ? 'line-clamp-6' : ''
+          isLongNote ? 'line-clamp-6' : ''
         }`}
       >
         {note.content}
@@ -95,10 +96,10 @@ export const NoteCard = memo(function NoteCard({
       {isLongNote && (
         <button
           type="button"
-          onClick={() => setExpanded((prev) => !prev)}
+          onClick={() => onReadMore(note)}
           className={`mt-1.5 cursor-pointer text-xs font-semibold underline underline-offset-2 hover:opacity-80 ${palette.muted}`}
         >
-          {expanded ? 'Show less' : 'Read more'}
+          Read more
         </button>
       )}
 

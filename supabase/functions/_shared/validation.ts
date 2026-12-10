@@ -13,7 +13,7 @@ export const ALLOWED_REPORT_REASONS = [
 ] as const;
 export type ReportReason = (typeof ALLOWED_REPORT_REASONS)[number];
 
-export const MAX_CONTENT_LENGTH = 500;
+export const MAX_CONTENT_LENGTH = 1500;
 export const MAX_AUTHOR_NAME_LENGTH = 40;
 export const MAX_REPORT_DETAILS_LENGTH = 300;
 

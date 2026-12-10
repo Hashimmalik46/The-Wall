@@ -14,6 +14,7 @@ interface NotesWallProps {
   onRetry: () => void;
   onLeaveNote: () => void;
   onReportNote: (note: Note) => void;
+  onReadMoreNote: (note: Note) => void;
 }
 
 const SKELETON_HEIGHTS = ['h-40', 'h-56', 'h-36', 'h-48', 'h-44', 'h-52', 'h-36', 'h-44'];
@@ -36,6 +37,7 @@ export function NotesWall({
   onRetry,
   onLeaveNote,
   onReportNote,
+  onReadMoreNote,
 }: NotesWallProps) {
   if (!isSupabaseConfigured) {
     return (
@@ -146,6 +148,7 @@ export function NotesWall({
             note={note}
             isNew={newNoteIds.has(note.id)}
             onReport={onReportNote}
+            onReadMore={onReadMoreNote}
           />
         ))}
       </div>

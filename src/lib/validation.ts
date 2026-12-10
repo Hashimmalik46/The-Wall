@@ -1,6 +1,6 @@
 import type { NoteColor, NoteTag, ReportReason } from '../types/note';
 
-export const MAX_NOTE_LENGTH = 500;
+export const MAX_NOTE_LENGTH = 1500;
 export const MAX_AUTHOR_NAME_LENGTH = 40;
 export const MAX_REPORT_DETAILS_LENGTH = 300;
 

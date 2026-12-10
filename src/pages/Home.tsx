@@ -3,6 +3,7 @@ import { CreateNoteModal } from '../components/CreateNoteModal';
 import { FilterBar } from '../components/FilterBar';
 import { Footer } from '../components/Footer';
 import { Hero } from '../components/Hero';
+import { NoteDetailModal } from '../components/NoteDetailModal';
 import { NotesWall } from '../components/NotesWall';
 import { ReportModal } from '../components/ReportModal';
 import { Toast } from '../components/Toast';
@@ -15,6 +16,7 @@ export function Home() {
   const [filter, setFilter] = useState<WallFilter>('latest');
   const [selectedTag, setSelectedTag] = useState<NoteTag | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [readingNote, setReadingNote] = useState<Note | null>(null);
   const [reportingNote, setReportingNote] = useState<Note | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -87,6 +89,7 @@ export function Home() {
           onRetry={refresh}
           onLeaveNote={() => setIsCreateOpen(true)}
           onReportNote={setReportingNote}
+          onReadMoreNote={setReadingNote}
         />
       </main>
 
@@ -99,6 +102,15 @@ export function Home() {
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
         onSuccess={handleNoteCreated}
+      />
+
+      <NoteDetailModal
+        note={readingNote}
+        onClose={() => setReadingNote(null)}
+        onReport={(note) => {
+          setReadingNote(null);
+          setReportingNote(note);
+        }}
       />
 
       <ReportModal
