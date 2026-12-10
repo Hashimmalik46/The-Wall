@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Flag, Pin } from 'lucide-react';
+import { Flag, Pin, Share2 } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { getNoteRotation, NOTE_COLORS } from '../lib/colors';
 import { formatRelativeTime, getNoteTagLabel } from '../lib/validation';
@@ -10,6 +10,7 @@ interface NoteCardProps {
   isNew?: boolean;
   onReport: (note: Note) => void;
   onReadMore: (note: Note) => void;
+  onShare: (note: Note) => void;
 }
 
 export const NoteCard = memo(function NoteCard({
@@ -17,6 +18,7 @@ export const NoteCard = memo(function NoteCard({
   isNew = false,
   onReport,
   onReadMore,
+  onShare,
 }: NoteCardProps) {
   const prefersReducedMotion = useReducedMotion();
   const palette = NOTE_COLORS[note.color] ?? NOTE_COLORS.yellow;
@@ -117,15 +119,27 @@ export const NoteCard = memo(function NoteCard({
           </time>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onReport(note)}
-          aria-label={`Report note by ${displayAuthor}`}
-          title="Report note"
-          className={`inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-sm opacity-60 transition-opacity hover:bg-black/6 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#2C2825] ${palette.muted}`}
-        >
-          <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
+        <div className="flex shrink-0 items-center gap-0.5">
+          <button
+            type="button"
+            onClick={() => onShare(note)}
+            aria-label={`Share note by ${displayAuthor}`}
+            title="Share note"
+            className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm opacity-60 transition-opacity hover:bg-black/6 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#2C2825] ${palette.muted}`}
+          >
+            <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onReport(note)}
+            aria-label={`Report note by ${displayAuthor}`}
+            title="Report note"
+            className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm opacity-60 transition-opacity hover:bg-black/6 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#2C2825] ${palette.muted}`}
+          >
+            <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
       </footer>
     </motion.article>
   );

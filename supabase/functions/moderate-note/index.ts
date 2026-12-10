@@ -4,6 +4,7 @@ import { isValidUuid } from '../_shared/validation.ts';
 
 type ModerateAction =
   | 'list'
+  | 'export'
   | 'approve'
   | 'hide'
   | 'delete'
@@ -67,16 +68,43 @@ Deno.serve(async (req: Request) => {
 
   const action = payload.action as ModerateAction;
   if (
-    !['list', 'approve', 'hide', 'delete', 'dismiss_reports', 'pin', 'unpin'].includes(
-      action,
-    )
+    ![
+      'list',
+      'export',
+      'approve',
+      'hide',
+      'delete',
+      'dismiss_reports',
+      'pin',
+      'unpin',
+    ].includes(action)
   ) {
     return jsonResponse({ error: 'Unsupported moderation action.' }, 400);
   }
 
-  // 3. Handle list
+  // 3. Handle export (all approved notes for keepsake archive)
+  if (action === 'export') {
+    const { data: approvedNotes, error: exportError } = await supabase
+      .from('notes')
+      .select('id, content, author_name, is_anonymous, color, tag, is_pinned, created_at')
+      .eq('status', 'approved')
+      .order('created_at', { ascending: true });
+
+    if (exportError) {
+      return jsonResponse({ error: 'Failed to export notes.' }, 500);
+    }
+
+    return jsonResponse({ notes: approvedNotes ?? [] }, 200);
+  }
+
+  // 4. Handle list
   if (action === 'list') {
     const filter = typeof payload.filter === 'string' ? payload.filter : 'pending';
+
+    const { count: unresolvedCount } = await supabase
+      .from('note_reports')
+      .select('id', { count: 'exact', head: true })
+      .eq('resolved', false);
 
     if (filter === 'reported') {
       const { data: reports, error: reportsError } = await supabase
@@ -92,7 +120,10 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ error: 'Failed to load reported notes.' }, 500);
       }
 
-      return jsonResponse({ reports: reports ?? [] }, 200);
+      return jsonResponse(
+        { reports: reports ?? [], unresolvedReportCount: unresolvedCount ?? 0 },
+        200,
+      );
     }
 
     let query = supabase
@@ -113,7 +144,10 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'Failed to load notes.' }, 500);
     }
 
-    return jsonResponse({ notes: notes ?? [] }, 200);
+    return jsonResponse(
+      { notes: notes ?? [], unresolvedReportCount: unresolvedCount ?? 0 },
+      200,
+    );
   }
 
   // 4. Validate noteId for mutating actions

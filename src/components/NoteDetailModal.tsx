@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Flag, Pin, X } from 'lucide-react';
+import { Flag, Pin, Share2, X } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { NOTE_COLORS } from '../lib/colors';
 import { formatRelativeTime, getNoteTagLabel } from '../lib/validation';
@@ -9,12 +9,14 @@ interface NoteDetailModalProps {
   note: Note | null;
   onClose: () => void;
   onReport: (note: Note) => void;
+  onShare: (note: Note) => void;
 }
 
 export function NoteDetailModal({
   note,
   onClose,
   onReport,
+  onShare,
 }: NoteDetailModalProps) {
   const prefersReducedMotion = useReducedMotion();
 
@@ -29,7 +31,7 @@ export function NoteDetailModal({
 
   const palette = note ? NOTE_COLORS[note.color] ?? NOTE_COLORS.yellow : NOTE_COLORS.yellow;
   const displayAuthor =
-    note && (!note.is_anonymous && note.author_name?.trim())
+    note && !note.is_anonymous && note.author_name?.trim()
       ? note.author_name.trim()
       : 'Anonymous';
   const tagLabel = note ? getNoteTagLabel(note.tag) : null;
@@ -97,7 +99,7 @@ export function NoteDetailModal({
               </p>
             </div>
 
-            <footer className="mt-5 flex items-end justify-between gap-2 border-t border-black/10 pt-3.5">
+            <footer className="mt-5 flex flex-wrap items-end justify-between gap-3 border-t border-black/10 pt-3.5">
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold tracking-tight">
                   — {displayAuthor}
@@ -111,15 +113,27 @@ export function NoteDetailModal({
                 </time>
               </div>
 
-              <button
-                type="button"
-                onClick={() => onReport(note)}
-                aria-label={`Report note by ${displayAuthor}`}
-                title="Report note"
-                className={`inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-sm opacity-70 transition-opacity hover:bg-black/6 hover:opacity-100 ${palette.muted}`}
-              >
-                <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+              <div className="flex items-center gap-0.5">
+                <button
+                  type="button"
+                  onClick={() => onShare(note)}
+                  aria-label={`Share note by ${displayAuthor}`}
+                  title="Share note"
+                  className={`inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-sm opacity-75 transition-opacity hover:bg-black/6 hover:opacity-100 ${palette.muted}`}
+                >
+                  <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onReport(note)}
+                  aria-label={`Report note by ${displayAuthor}`}
+                  title="Report note"
+                  className={`inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-sm opacity-70 transition-opacity hover:bg-black/6 hover:opacity-100 ${palette.muted}`}
+                >
+                  <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </footer>
           </motion.article>
         </div>

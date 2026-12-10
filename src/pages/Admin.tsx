@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import {
   ArrowLeft,
   Check,
+  Download,
+  Eye,
   EyeOff,
   Flag,
   Loader2,
@@ -11,8 +13,10 @@ import {
   Pin,
   PinOff,
   RefreshCw,
+  Search,
   Shield,
   Trash2,
+  X,
 } from 'lucide-react';
 import { NOTE_COLORS } from '../lib/colors';
 import { getFunctionUrl, isSupabaseConfigured, supabase } from '../lib/supabase';
@@ -40,6 +44,10 @@ export function Admin() {
   const [tab, setTab] = useState<ModerationTab>('all');
   const [notes, setNotes] = useState<Note[]>([]);
   const [reports, setReports] = useState<NoteReport[]>([]);
+  const [unresolvedReportCount, setUnresolvedReportCount] = useState<number>(0);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [viewingNote, setViewingNote] = useState<Note | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [loadingList, setLoadingList] = useState(false);
   const [actionId, setActionId] = useState<string | null>(null);
   const [modError, setModError] = useState<string | null>(null);
@@ -80,6 +88,7 @@ export function Admin() {
       const data = (await res.json().catch(() => ({}))) as {
         notes?: Note[];
         reports?: NoteReport[];
+        unresolvedReportCount?: number;
         error?: string;
       };
 
@@ -97,6 +106,9 @@ export function Admin() {
     setModError(null);
     try {
       const data = await callModerationApi({ action: 'list', filter: tab });
+      if (typeof data.unresolvedReportCount === 'number') {
+        setUnresolvedReportCount(data.unresolvedReportCount);
+      }
       if (tab === 'reported') {
         setReports(data.reports ?? []);
       } else {
@@ -116,6 +128,15 @@ export function Admin() {
       void fetchQueue();
     }
   }, [session, fetchQueue]);
+
+  useEffect(() => {
+    if (!viewingNote) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setViewingNote(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [viewingNote]);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -147,6 +168,19 @@ export function Admin() {
     setModError(null);
     try {
       await callModerationApi({ action, noteId });
+      if (action === 'delete') {
+        setViewingNote((prev) => (prev?.id === noteId ? null : prev));
+      } else if (action === 'approve' || action === 'hide') {
+        const nextStatus = action === 'approve' ? 'approved' : 'hidden';
+        setViewingNote((prev) =>
+          prev?.id === noteId ? { ...prev, status: nextStatus } : prev,
+        );
+      } else if (action === 'pin' || action === 'unpin') {
+        const nextPinned = action === 'pin';
+        setViewingNote((prev) =>
+          prev?.id === noteId ? { ...prev, is_pinned: nextPinned } : prev,
+        );
+      }
       if (tab === 'all') {
         if (action === 'delete') {
           setNotes((prev) => prev.filter((n) => n.id !== noteId));
@@ -176,6 +210,74 @@ export function Admin() {
       setActionId(null);
     }
   };
+
+  const handleExportKeepsake = async () => {
+    if (exporting) return;
+    setExporting(true);
+    setModError(null);
+    try {
+      const data = await callModerationApi({ action: 'export' });
+      const exportedNotes = data.notes ?? [];
+      const lines: string[] = [
+        '# THE WALL ’23 — Batch Keepsake',
+        `Exported on ${new Date().toLocaleString()} · ${exportedNotes.length} notes`,
+        '',
+        '---',
+        '',
+      ];
+
+      for (const n of exportedNotes) {
+        const author =
+          n.is_anonymous || !n.author_name?.trim() ? 'Anonymous' : n.author_name.trim();
+        const dateStr = new Date(n.created_at).toLocaleString();
+        const tag = getNoteTagLabel(n.tag);
+        const tagText = tag ? ` · #${tag.toLowerCase()}` : '';
+        const pinText = n.is_pinned ? ' [Pinned]' : '';
+        lines.push(`### — ${author}${pinText}`);
+        lines.push(`*${dateStr}${tagText}*`);
+        lines.push('');
+        lines.push(n.content);
+        lines.push('');
+        lines.push('---');
+        lines.push('');
+      }
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `the-wall-23-keepsake-${new Date().toISOString().slice(0, 10)}.md`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setModError(err instanceof Error ? err.message : 'Failed to export keepsake.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const filteredNotes = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return notes;
+    return notes.filter(
+      (n) =>
+        n.content.toLowerCase().includes(q) ||
+        (n.author_name ?? 'anonymous').toLowerCase().includes(q),
+    );
+  }, [notes, searchQuery]);
+
+  const filteredReports = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return reports;
+    return reports.filter((r) => {
+      const contentMatch = r.notes?.content.toLowerCase().includes(q);
+      const authorMatch = (r.notes?.author_name ?? 'anonymous').toLowerCase().includes(q);
+      const reasonMatch = r.reason.toLowerCase().includes(q);
+      return Boolean(contentMatch || authorMatch || reasonMatch);
+    });
+  }, [reports, searchQuery]);
 
   if (!isSupabaseConfigured) {
     return (
@@ -299,28 +401,71 @@ export function Admin() {
                     key={t}
                     type="button"
                     onClick={() => setTab(t)}
-                    className={`cursor-pointer rounded-sm px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-sm px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                       tab === t
                         ? 'bg-[#2C2825] text-[#FAF6EE]'
                         : 'text-[#6E655E] hover:text-[#2C2825]'
                     }`}
                   >
-                    {TAB_LABELS[t]}
+                    <span>{TAB_LABELS[t]}</span>
+                    {t === 'reported' && unresolvedReportCount > 0 && (
+                      <span
+                        className={`inline-flex min-w-[18px] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                          tab === 'reported'
+                            ? 'bg-rose-500 text-white'
+                            : 'bg-rose-600 text-white'
+                        }`}
+                      >
+                        {unresolvedReportCount}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
 
-              <button
-                type="button"
-                onClick={() => void fetchQueue()}
-                disabled={loadingList}
-                className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-[#2C2825]/18 bg-white px-3 py-1.5 text-xs font-medium text-[#2C2825] hover:bg-[#FAF6EE]"
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${loadingList ? 'animate-spin' : ''}`}
-                />
-                Refresh
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleExportKeepsake()}
+                  disabled={exporting}
+                  className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-[#2C2825]/18 bg-white px-3 py-1.5 text-xs font-medium text-[#2C2825] hover:bg-[#FAF6EE] disabled:opacity-50"
+                >
+                  {exporting ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5" />
+                  )}
+                  <span>{exporting ? 'Exporting…' : 'Export keepsake'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => void fetchQueue()}
+                  disabled={loadingList}
+                  className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-[#2C2825]/18 bg-white px-3 py-1.5 text-xs font-medium text-[#2C2825] hover:bg-[#FAF6EE]"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${loadingList ? 'animate-spin' : ''}`}
+                  />
+                  Refresh
+                </button>
+              </div>
+            </div>
+
+            {/* Search box */}
+            <div className="relative mt-4 max-w-sm">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#6E655E]"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search notes or names…"
+                aria-label="Search notes or names"
+                className="w-full rounded-md border border-[#2C2825]/18 bg-white py-2 pr-3 pl-9 text-sm text-[#2C2825] placeholder:text-[#6E655E]/70 focus:border-[#2C2825] focus:outline-none"
+              />
             </div>
 
             {modError && (
@@ -337,13 +482,13 @@ export function Admin() {
                 <Loader2 className="h-6 w-6 animate-spin text-[#6E655E]" />
               </div>
             ) : tab === 'reported' ? (
-              reports.length === 0 ? (
+              filteredReports.length === 0 ? (
                 <p className="py-16 text-center text-sm text-[#6E655E]">
-                  No unresolved reports.
+                  {searchQuery ? 'No matching reports.' : 'No unresolved reports.'}
                 </p>
               ) : (
                 <div className="mt-5 space-y-4">
-                  {reports.map((rep) => {
+                  {filteredReports.map((rep) => {
                     const target = rep.notes;
                     const palette = target
                       ? NOTE_COLORS[target.color] ?? NOTE_COLORS.yellow
@@ -422,20 +567,20 @@ export function Admin() {
                   })}
                 </div>
               )
-            ) : notes.length === 0 ? (
+            ) : filteredNotes.length === 0 ? (
               <p className="py-16 text-center text-sm text-[#6E655E]">
-                No {tab} notes right now.
+                {searchQuery ? 'No matching notes.' : `No ${tab} notes right now.`}
               </p>
             ) : (
-              <div className="mt-5 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {notes.map((note) => {
+              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredNotes.map((note) => {
                   const palette = NOTE_COLORS[note.color] ?? NOTE_COLORS.yellow;
                   return (
                     <div
                       key={note.id}
-                      className={`flex flex-col justify-between rounded-[4px] border p-4 shadow-xs ${palette.bg} ${palette.border} ${palette.ink}`}
+                      className={`flex h-[240px] flex-col justify-between rounded-[4px] border p-4 shadow-xs ${palette.bg} ${palette.border} ${palette.ink}`}
                     >
-                      <div>
+                      <div className="min-h-0 flex-1">
                         <div className="mb-2 flex flex-wrap items-center gap-1.5">
                           {tab === 'all' && (
                             <span
@@ -462,77 +607,96 @@ export function Admin() {
                             </span>
                           )}
                         </div>
-                        <p className="max-h-56 overflow-y-auto font-hand whitespace-pre-wrap break-words text-lg">
-                          {note.content}
-                        </p>
-                        <p className="mt-3 text-xs font-semibold">
-                          —{' '}
-                          {note.is_anonymous || !note.author_name
-                            ? 'Anonymous'
-                            : note.author_name}
-                        </p>
-                        <p className={`text-[11px] ${palette.muted}`}>
-                          {formatRelativeTime(note.created_at)}
-                        </p>
-                      </div>
-
-                      <div className="mt-4 flex flex-wrap gap-2 border-t border-black/10 pt-3">
-                        {note.status !== 'approved' && (
-                          <button
-                            type="button"
-                            disabled={actionId === note.id}
-                            onClick={() => void handleModerate('approve', note.id)}
-                            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-sm bg-[#2C2825] px-2.5 py-1 text-xs font-semibold text-[#FAF6EE] hover:bg-[#3B3632] disabled:opacity-50"
-                          >
-                            <Check className="h-3.5 w-3.5" />
-                            {note.status === 'hidden' ? 'Unhide' : 'Approve'}
-                          </button>
-                        )}
-                        {note.status === 'approved' && (
-                          <button
-                            type="button"
-                            disabled={actionId === note.id}
-                            onClick={() => void handleModerate('hide', note.id)}
-                            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-sm bg-amber-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-800 disabled:opacity-50"
-                          >
-                            <EyeOff className="h-3.5 w-3.5" />
-                            Hide
-                          </button>
-                        )}
-                        {note.status === 'approved' && (
-                          <button
-                            type="button"
-                            disabled={actionId === note.id}
-                            onClick={() =>
-                              void handleModerate(
-                                note.is_pinned ? 'unpin' : 'pin',
-                                note.id,
-                              )
-                            }
-                            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-sm border border-[#2C2825]/20 bg-white/80 px-2.5 py-1 text-xs font-semibold text-[#2C2825] hover:bg-white disabled:opacity-50"
-                          >
-                            {note.is_pinned ? (
-                              <>
-                                <PinOff className="h-3.5 w-3.5" />
-                                Unpin
-                              </>
-                            ) : (
-                              <>
-                                <Pin className="h-3.5 w-3.5" />
-                                Pin
-                              </>
-                            )}
-                          </button>
-                        )}
                         <button
                           type="button"
-                          disabled={actionId === note.id}
-                          onClick={() => void handleModerate('delete', note.id)}
-                          className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-sm bg-red-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+                          onClick={() => setViewingNote(note)}
+                          className="block w-full cursor-pointer text-left focus:outline-none"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Delete
+                          <p className="line-clamp-4 font-hand whitespace-pre-wrap break-words text-lg leading-snug">
+                            {note.content}
+                          </p>
                         </button>
+                      </div>
+
+                      <div>
+                        <div className="mt-2 flex items-baseline justify-between gap-2">
+                          <p className="truncate text-xs font-semibold">
+                            —{' '}
+                            {note.is_anonymous || !note.author_name
+                              ? 'Anonymous'
+                              : note.author_name}
+                          </p>
+                          <p className={`shrink-0 text-[11px] ${palette.muted}`}>
+                            {formatRelativeTime(note.created_at)}
+                          </p>
+                        </div>
+
+                        <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-black/10 pt-2.5">
+                          <button
+                            type="button"
+                            onClick={() => setViewingNote(note)}
+                            className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-sm border border-[#2C2825]/20 bg-white/80 px-2 py-1 text-xs font-semibold text-[#2C2825] hover:bg-white"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            View
+                          </button>
+                          {note.status !== 'approved' && (
+                            <button
+                              type="button"
+                              disabled={actionId === note.id}
+                              onClick={() => void handleModerate('approve', note.id)}
+                              className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-sm bg-[#2C2825] px-2 py-1 text-xs font-semibold text-[#FAF6EE] hover:bg-[#3B3632] disabled:opacity-50"
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                              {note.status === 'hidden' ? 'Unhide' : 'Approve'}
+                            </button>
+                          )}
+                          {note.status === 'approved' && (
+                            <button
+                              type="button"
+                              disabled={actionId === note.id}
+                              onClick={() => void handleModerate('hide', note.id)}
+                              className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-sm bg-amber-700 px-2 py-1 text-xs font-semibold text-white hover:bg-amber-800 disabled:opacity-50"
+                            >
+                              <EyeOff className="h-3.5 w-3.5" />
+                              Hide
+                            </button>
+                          )}
+                          {note.status === 'approved' && (
+                            <button
+                              type="button"
+                              disabled={actionId === note.id}
+                              onClick={() =>
+                                void handleModerate(
+                                  note.is_pinned ? 'unpin' : 'pin',
+                                  note.id,
+                                )
+                              }
+                              className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-sm border border-[#2C2825]/20 bg-white/80 px-2 py-1 text-xs font-semibold text-[#2C2825] hover:bg-white disabled:opacity-50"
+                            >
+                              {note.is_pinned ? (
+                                <>
+                                  <PinOff className="h-3.5 w-3.5" />
+                                  Unpin
+                                </>
+                              ) : (
+                                <>
+                                  <Pin className="h-3.5 w-3.5" />
+                                  Pin
+                                </>
+                              )}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={actionId === note.id}
+                            onClick={() => void handleModerate('delete', note.id)}
+                            className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-sm bg-red-700 px-2 py-1 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );
@@ -542,6 +706,142 @@ export function Admin() {
           </div>
         )}
       </div>
+
+      {/* Admin Full Note View Modal */}
+      {viewingNote && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Inspect note"
+        >
+          <div
+            className="fixed inset-0 bg-[#2C2825]/45"
+            onClick={() => setViewingNote(null)}
+          />
+          {(() => {
+            const palette = NOTE_COLORS[viewingNote.color] ?? NOTE_COLORS.yellow;
+            return (
+              <div
+                className={`sticky-paper relative z-10 w-full max-w-lg rounded-[4px] border p-6 shadow-xl sm:p-7 ${palette.bg} ${palette.border} ${palette.ink}`}
+              >
+                <div className="mb-3 flex items-start justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`inline-block rounded-sm px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                        viewingNote.status === 'approved'
+                          ? 'bg-emerald-900/10 text-emerald-900'
+                          : viewingNote.status === 'hidden'
+                            ? 'bg-amber-900/15 text-amber-900'
+                            : 'bg-black/10 text-[#2C2825]'
+                      }`}
+                    >
+                      {viewingNote.status}
+                    </span>
+                    {viewingNote.is_pinned && (
+                      <span className="inline-flex items-center gap-1 rounded-sm bg-[#2C2825]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#2C2825]">
+                        <Pin className="h-2.5 w-2.5" />
+                        Pinned
+                      </span>
+                    )}
+                    {getNoteTagLabel(viewingNote.tag) && (
+                      <span className="inline-block rounded-sm bg-black/6 px-2 py-0.5 text-[10px] font-medium text-[#4A433D]">
+                        #{getNoteTagLabel(viewingNote.tag)?.toLowerCase()}
+                      </span>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setViewingNote(null)}
+                    aria-label="Close modal"
+                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm text-black/60 hover:bg-black/6 hover:text-black"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="max-h-[55vh] overflow-y-auto pr-1">
+                  <p className="font-hand whitespace-pre-wrap break-words text-[20px] leading-[1.5]">
+                    {viewingNote.content}
+                  </p>
+                </div>
+
+                <div className="mt-5 border-t border-black/10 pt-3">
+                  <p className="text-xs font-semibold">
+                    —{' '}
+                    {viewingNote.is_anonymous || !viewingNote.author_name
+                      ? 'Anonymous'
+                      : viewingNote.author_name}
+                  </p>
+                  <p className={`mt-0.5 text-[11px] ${palette.muted}`}>
+                    {new Date(viewingNote.created_at).toLocaleString()}
+                  </p>
+                </div>
+
+                <div className="mt-4 flex flex-wrap gap-2 border-t border-black/10 pt-3">
+                  {viewingNote.status !== 'approved' && (
+                    <button
+                      type="button"
+                      disabled={actionId === viewingNote.id}
+                      onClick={() => void handleModerate('approve', viewingNote.id)}
+                      className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-sm bg-[#2C2825] px-3 py-1 text-xs font-semibold text-[#FAF6EE] hover:bg-[#3B3632] disabled:opacity-50"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      {viewingNote.status === 'hidden' ? 'Unhide' : 'Approve'}
+                    </button>
+                  )}
+                  {viewingNote.status === 'approved' && (
+                    <button
+                      type="button"
+                      disabled={actionId === viewingNote.id}
+                      onClick={() => void handleModerate('hide', viewingNote.id)}
+                      className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-sm bg-amber-700 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-800 disabled:opacity-50"
+                    >
+                      <EyeOff className="h-3.5 w-3.5" />
+                      Hide
+                    </button>
+                  )}
+                  {viewingNote.status === 'approved' && (
+                    <button
+                      type="button"
+                      disabled={actionId === viewingNote.id}
+                      onClick={() =>
+                        void handleModerate(
+                          viewingNote.is_pinned ? 'unpin' : 'pin',
+                          viewingNote.id,
+                        )
+                      }
+                      className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-sm border border-[#2C2825]/20 bg-white/80 px-3 py-1 text-xs font-semibold text-[#2C2825] hover:bg-white disabled:opacity-50"
+                    >
+                      {viewingNote.is_pinned ? (
+                        <>
+                          <PinOff className="h-3.5 w-3.5" />
+                          Unpin
+                        </>
+                      ) : (
+                        <>
+                          <Pin className="h-3.5 w-3.5" />
+                          Pin
+                        </>
+                      )}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={actionId === viewingNote.id}
+                    onClick={() => void handleModerate('delete', viewingNote.id)}
+                    className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-sm bg-red-700 px-3 py-1 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+      )}
     </div>
   );
 }

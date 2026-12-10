@@ -21,6 +21,7 @@ function sortPinnedFirst(items: Note[]): Note[] {
 
 export function useNotes(filter: WallFilter, selectedTag: NoteTag | null) {
   const [notes, setNotes] = useState<Note[]>([]);
+  const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
   const [loadingMore, setLoadingMore] = useState<boolean>(false);
   const [hasMore, setHasMore] = useState<boolean>(false);
@@ -42,7 +43,9 @@ export function useNotes(filter: WallFilter, selectedTag: NoteTag | null) {
       const limit = filter === 'random' ? 60 : PAGE_SIZE;
       let query = supabase
         .from('notes')
-        .select('id, content, author_name, is_anonymous, color, tag, is_pinned, created_at, status')
+        .select('id, content, author_name, is_anonymous, color, tag, is_pinned, created_at, status', {
+          count: 'exact',
+        })
         .eq('status', 'approved');
 
       if (selectedTag) {
@@ -50,7 +53,7 @@ export function useNotes(filter: WallFilter, selectedTag: NoteTag | null) {
       }
 
       if (filter === 'oldest') {
-        const { data, error: queryError } = await query
+        const { data, count, error: queryError } = await query
           .order('created_at', { ascending: true })
           .range(0, limit - 1);
 
@@ -60,9 +63,10 @@ export function useNotes(filter: WallFilter, selectedTag: NoteTag | null) {
 
         const rows = (data ?? []) as Note[];
         setNotes(rows);
+        setTotalCount(count ?? rows.length);
         setHasMore(rows.length === PAGE_SIZE);
       } else {
-        const { data, error: queryError } = await query
+        const { data, count, error: queryError } = await query
           .order('is_pinned', { ascending: false })
           .order('created_at', { ascending: false })
           .range(0, limit - 1);
@@ -72,6 +76,7 @@ export function useNotes(filter: WallFilter, selectedTag: NoteTag | null) {
         }
 
         const rows = (data ?? []) as Note[];
+        setTotalCount(count ?? rows.length);
         if (filter === 'random') {
           setNotes(shuffleNotes(rows));
           setHasMore(false);
@@ -104,7 +109,9 @@ export function useNotes(filter: WallFilter, selectedTag: NoteTag | null) {
       const to = from + PAGE_SIZE - 1;
       let query = supabase
         .from('notes')
-        .select('id, content, author_name, is_anonymous, color, tag, is_pinned, created_at, status')
+        .select('id, content, author_name, is_anonymous, color, tag, is_pinned, created_at, status', {
+          count: 'exact',
+        })
         .eq('status', 'approved');
 
       if (selectedTag) {
@@ -145,6 +152,7 @@ export function useNotes(filter: WallFilter, selectedTag: NoteTag | null) {
       if (note.status !== 'approved') return;
       if (selectedTag && note.tag !== selectedTag) return;
 
+      let isNewNote = false;
       setNotes((prev) => {
         const existingIdx = prev.findIndex((item) => item.id === note.id);
         if (existingIdx !== -1) {
@@ -152,12 +160,16 @@ export function useNotes(filter: WallFilter, selectedTag: NoteTag | null) {
           const updated = prev.map((item) => (item.id === note.id ? note : item));
           return filter === 'latest' ? sortPinnedFirst(updated) : updated;
         }
+        isNewNote = true;
         if (filter === 'oldest') {
           return prev;
         }
         const next = [note, ...prev];
         return filter === 'latest' ? sortPinnedFirst(next) : next;
       });
+      if (isNewNote) {
+        setTotalCount((c) => c + 1);
+      }
       setNewNoteIds((prev) => {
         const next = new Set(prev);
         next.add(note.id);
@@ -168,7 +180,13 @@ export function useNotes(filter: WallFilter, selectedTag: NoteTag | null) {
   );
 
   const removeNote = useCallback((id: string) => {
-    setNotes((prev) => prev.filter((item) => item.id !== id));
+    setNotes((prev) => {
+      const exists = prev.some((item) => item.id === id);
+      if (exists) {
+        setTotalCount((c) => Math.max(0, c - 1));
+      }
+      return prev.filter((item) => item.id !== id);
+    });
   }, []);
 
   const reshuffle = useCallback(() => {
@@ -177,6 +195,7 @@ export function useNotes(filter: WallFilter, selectedTag: NoteTag | null) {
 
   return {
     notes,
+    totalCount,
     loading,
     loadingMore,
     hasMore,

@@ -15,7 +15,7 @@ A digital noticeboard for college batchmates where anyone can leave a sticky not
 - **Moderation & Safety**:
   - Public visitors can only read `approved` notes via Row Level Security (RLS).
   - All submissions pass through validated Supabase Edge Functions (`submit-note`, `report-note`, `moderate-note`) with rate limiting, duplicate-submission prevention, honeypot + human check, and server-side validation.
-  - `/admin` moderation queue protected by Supabase Auth JWT + server-side admin verification.
+  - `/wallkeeper` moderation queue protected by Supabase Auth JWT + server-side admin verification.
 
 ---
 
@@ -78,11 +78,21 @@ supabase secrets set \
 ```
 
 - Set `AUTO_APPROVE_NOTES="true"` if you want new notes to appear on the wall immediately without pre-moderation.
-- Leave `AUTO_APPROVE_NOTES="false"` (default) to review new notes in `/admin` before they appear publicly.
+- Leave `AUTO_APPROVE_NOTES="false"` (default) to review new notes in `/wallkeeper` before they appear publicly.
+
+To switch approval modes anytime later:
+
+```bash
+# Instant posting (no pre-approval)
+npx supabase secrets set AUTO_APPROVE_NOTES="true"
+
+# Require approval in /wallkeeper
+npx supabase secrets set AUTO_APPROVE_NOTES="false"
+```
 
 ### 5. Create an Admin User
 
-In your Supabase Dashboard → **Authentication → Users → Add user**, create an account with the email you listed in `ADMIN_EMAILS`. Then visit `/admin` in the app to sign in and moderate notes.
+In your Supabase Dashboard → **Authentication → Users → Add user**, create an account with the email you listed in `ADMIN_EMAILS`. Then visit `/wallkeeper` in the app to sign in and moderate notes.
 
 ### 6. Start the development server
 
